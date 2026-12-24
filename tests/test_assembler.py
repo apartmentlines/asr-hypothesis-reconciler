@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from parakeet_assembler import (
+from asr_hypothesis_reconciler import (
     BridgeAdapter,
     RecognitionEvent,
     TranscriptAssembler,
@@ -192,7 +192,7 @@ def test_long_stream_tail_and_final_override() -> None:
 
 def test_tree_cannot_change_segment_snapshots_or_known_disjoint_audio() -> None:
     """Even a strongly biased candidate scorer is outside authoritative updates."""
-    from parakeet_assembler import TreeScorer
+    from asr_hypothesis_reconciler import TreeScorer
 
     scorer = TreeScorer([[0, 0.0, -8.0, 8.0]], 0.1)
     assembler = TranscriptAssembler(scorer=scorer)
@@ -253,7 +253,7 @@ def test_long_text_only_growth_and_anonymous_windows() -> None:
 @pytest.mark.parametrize("timing", [False, True])
 def test_bundled_rankers_and_fallback(timing: bool) -> None:
     """Read the portable model and exercise an uncertain constrained seam."""
-    from parakeet_assembler import TreeScorer
+    from asr_hypothesis_reconciler import TreeScorer
 
     model = TreeScorer.bundled(timing=timing)
     assert 0 < model.predict((0.0,) * 17) < 1

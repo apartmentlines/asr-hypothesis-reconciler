@@ -8,7 +8,7 @@ import logging
 from importlib import import_module
 from pathlib import Path
 
-from parakeet_assembler.prisma import TranscriptAssembler
+from asr_hypothesis_reconciler.prisma import TranscriptAssembler
 
 from .corpus import Corpus, unpack
 from .metrics import Errors, tokens

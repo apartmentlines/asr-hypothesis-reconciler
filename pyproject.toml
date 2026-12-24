@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "prisma-voice-bot-assembler"
+name = "asr-hypothesis-reconciler"
 version = "0.1.0"
-description = "Local, copy-constrained assembly of Parakeet streaming transcripts"
+description = "Local, copy-constrained reconciliation of streaming ASR hypotheses"
 requires-python = ">=3.10"
 readme = "README.md"
 dependencies = []
@@ -20,7 +20,7 @@ train = ["lightgbm==4.7.0", "numpy>=1.26", "rapidfuzz>=3"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-parakeet_assembler = ["py.typed", "*.json"]
+asr_hypothesis_reconciler = ["py.typed", "*.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]

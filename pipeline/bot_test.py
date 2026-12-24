@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from importlib import import_module
 
-from parakeet_assembler.prisma import TranscriptAssembler
+from asr_hypothesis_reconciler.prisma import TranscriptAssembler
 
 
 def pytest_configure() -> None:

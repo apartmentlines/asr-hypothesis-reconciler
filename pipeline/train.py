@@ -13,8 +13,8 @@ import lightgbm as lgb
 import numpy as np
 from rapidfuzz.distance import Levenshtein
 
-from parakeet_assembler import TreeScorer
-from parakeet_assembler.alignment import Aligner, Candidate
+from asr_hypothesis_reconciler import TreeScorer
+from asr_hypothesis_reconciler.alignment import Aligner, Candidate
 
 from .corpus import Corpus
 from .metrics import tokens

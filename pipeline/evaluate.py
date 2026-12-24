@@ -13,8 +13,8 @@ from typing import Any
 
 import numpy as np
 
-from parakeet_assembler import RecognitionEvent, TranscriptAssembler, TreeScorer
-from parakeet_assembler.alignment import Words
+from asr_hypothesis_reconciler import RecognitionEvent, TranscriptAssembler, TreeScorer
+from asr_hypothesis_reconciler.alignment import Words
 
 from .corpus import Corpus, unpack
 from .metrics import Errors, tokens

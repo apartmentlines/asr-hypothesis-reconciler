@@ -10,7 +10,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from parakeet_assembler import TranscriptAssembler
+from asr_hypothesis_reconciler import TranscriptAssembler
 
 LOG = logging.getLogger(__name__)
 

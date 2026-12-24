@@ -9,9 +9,9 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from parakeet_assembler import BridgeAdapter, Word
-from parakeet_assembler.alignment import Aligner, Words
-from parakeet_assembler.events import align_words
+from asr_hypothesis_reconciler import BridgeAdapter, Word
+from asr_hypothesis_reconciler.alignment import Aligner, Words
+from asr_hypothesis_reconciler.events import align_words
 
 from .corpus import Corpus, unpack
 from .metrics import Errors, tokens

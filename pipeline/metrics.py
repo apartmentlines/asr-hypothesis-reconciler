@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from rapidfuzz.distance import Levenshtein
 
-from parakeet_assembler.events import normalize
+from asr_hypothesis_reconciler.events import normalize
 
 
 def tokens(text: str) -> list[str]:

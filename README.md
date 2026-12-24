@@ -1,4 +1,4 @@
-# Prisma Voice Bot Assembler
+# ASR Hypothesis Reconciler
 
 A Python 3.10+ streaming transcript assembler with no runtime dependencies.
 It runs locally on the CPU. ASR, audio capture, language screening and training
@@ -8,7 +8,7 @@ and [corpus preparation](pipeline/README.md) for the private data workflow.
 ## Install and use
 
 ```bash
-python -m pip install /path/to/prisma-voice-bot-assembler
+python -m pip install /path/to/asr-hypothesis-reconciler
 ```
 
 Create one instance per physical capture. Pass decoded WebSocket v1 dictionaries
@@ -18,7 +18,7 @@ carry information that would be lost by reducing every message to two fields.
 ```python
 from __future__ import annotations
 
-from parakeet_assembler import TranscriptAssembler
+from asr_hypothesis_reconciler import TranscriptAssembler
 
 assembler = TranscriptAssembler()
 for message in bridge_messages:
@@ -52,7 +52,7 @@ clock is separate. Omit absent observations.
 ```python
 from __future__ import annotations
 
-from parakeet_assembler import RecognitionEvent, TranscriptAssembler
+from asr_hypothesis_reconciler import RecognitionEvent, TranscriptAssembler
 
 assembler = TranscriptAssembler()
 assembler.observe(RecognitionEvent(
@@ -73,7 +73,7 @@ Install the wheel in the orchestrator environment. In
 `TranscriptAssembler` import to
 
 ```python
-from parakeet_assembler.prisma import TranscriptAssembler
+from asr_hypothesis_reconciler.prisma import TranscriptAssembler
 ```
 
 The optional facade converts evidence and segments to the installed bot's
