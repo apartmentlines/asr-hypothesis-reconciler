@@ -32,6 +32,7 @@ class Offline:
         if checksum.hexdigest() != SHA256:
             raise ValueError("Unexpected TDT checkpoint")
         from nemo.collections.asr.models import ASRModel
+        from omegaconf import OmegaConf
 
         torch.set_num_threads(4)
         torch.manual_seed(42)
@@ -40,6 +41,13 @@ class Offline:
             str(model), map_location=torch.device("cpu")
         )
         self.model.eval().cuda()
+        OmegaConf.update(
+            self.model.cfg.decoding,
+            "greedy.use_cuda_graph_decoder",
+            False,
+            force_add=True,
+        )
+        self.model.change_decoding_strategy(self.model.cfg.decoding, verbose=False)
         self.model.preprocessor.featurizer.dither = 0.0
 
     def batch(self, rows: list[Row]) -> None:
@@ -75,7 +83,7 @@ class Offline:
         maximum = 16
         while index < len(rows):
             duration = rows[index][3] / 16000
-            count = min(maximum, max(1, int(360 / duration)), len(rows) - index)
+            count = min(maximum, max(1, int(300 / duration)), len(rows) - index)
             try:
                 self.batch(rows[index : index + count])
             except torch.cuda.OutOfMemoryError:

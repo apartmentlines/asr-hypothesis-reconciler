@@ -85,11 +85,12 @@ class Preparation:
             {field: e[field] for field in EVENT_FIELDS if field in e} for e in events
         ]
 
-    def project(self, row: sqlite3.Row, seen: set[str]) -> dict[str, Any]:
+    def classify(
+        self, row: sqlite3.Row, seen: set[str]
+    ) -> tuple[str, str | None, float | None]:
         """Label language, duplicate and empty cases without dropping raw data."""
         reason = None
         text = row["transcript"]
-        events = self.trace(row) if row["samples"] else []
         spanish = None
         if text and len(re.findall(r"[a-záéíóúñ]+", text.lower())) >= 4:
             spanish = self.detector.compute_language_confidence(text, Language.SPANISH)
@@ -105,6 +106,29 @@ class Preparation:
             reason = "duplicate_audio"
         else:
             seen.add(row["pcm_hash"])
+        return row["id"], reason, spanish
+
+    def screen(self) -> None:
+        """Freeze language and group eligibility independently of CTC quality."""
+        rows = self.db.execute("""SELECT audio.*,transcript,language,en,es
+              FROM audio LEFT JOIN tdt USING(id) LEFT JOIN language USING(id)
+              ORDER BY id""")
+        seen: set[str] = set()
+        results = []
+        for row in rows:
+            if row["samples"] and (row["transcript"] is None or not row["language"]):
+                raise ValueError("Incomplete language screening inputs")
+            results.append(self.classify(row, seen))
+        with self.db:
+            self.db.execute("""CREATE TABLE IF NOT EXISTS selection(
+                id TEXT PRIMARY KEY REFERENCES audio, excluded TEXT, text_es REAL)""")
+            self.db.executemany(
+                "INSERT OR REPLACE INTO selection VALUES (?,?,?)", results
+            )
+        LOG.info("Screening %s", Counter(r[1] for r in results))
+
+    def project(self, row: sqlite3.Row) -> dict[str, Any]:
+        """Project raw evidence into a training example."""
         return dict(
             id=row["id"],
             group=row["speaker_group"],
@@ -112,21 +136,19 @@ class Preparation:
             samples=row["samples"],
             language=row["language"],
             audio_es=row["es"],
-            text_es=spanish,
-            excluded=reason,
-            tdt_text=text,
-            events=events,
+            text_es=row["text_es"],
+            excluded=row["excluded"],
+            tdt_text=row["transcript"],
+            events=self.trace(row) if row["samples"] else [],
         )
 
     def publish(self, output: Path) -> None:
         """Write deterministic gzip streams and a queryable selection table."""
         self.verify()
+        self.screen()
         output.mkdir(exist_ok=True, parents=True)
         counts: Counter[str] = Counter()
-        seen: set[str] = set()
         with self.db, ExitStack() as stack:
-            self.db.execute("""CREATE TABLE IF NOT EXISTS selection(
-                id TEXT PRIMARY KEY REFERENCES audio, excluded TEXT, text_es REAL)""")
             sinks = {
                 key: stack.enter_context(
                     gzip.GzipFile(str(output / f"{key}.jsonl.gz.tmp"), "wb", mtime=0)
@@ -134,21 +156,17 @@ class Preparation:
                 for key in PARTITIONS
             }
             rows = self.db.execute(
-                """SELECT audio.*,transcript,language,en,es,events,frames
+                """SELECT audio.*,transcript,language,en,es,events,frames,text_es,excluded
                 FROM audio LEFT JOIN tdt USING(id) LEFT JOIN language USING(id)
-                LEFT JOIN ctc USING(id) ORDER BY id"""
+                LEFT JOIN ctc USING(id) JOIN selection USING(id) ORDER BY id"""
             )
             for row in rows:
-                record = self.project(row, seen)
+                record = self.project(row)
                 reason = record["excluded"]
                 sink = "excluded" if reason else record["split"]
                 counts[reason or sink] += 1
                 sinks[sink].write(
                     (json.dumps(record, ensure_ascii=False) + "\n").encode()
-                )
-                self.db.execute(
-                    "INSERT OR REPLACE INTO selection VALUES (?,?,?)",
-                    (record["id"], reason, record["text_es"]),
                 )
         for key in PARTITIONS:
             (output / f"{key}.jsonl.gz.tmp").replace(output / f"{key}.jsonl.gz")
@@ -159,12 +177,18 @@ def main() -> int:
     """:return: Zero on complete verified export."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", type=Path)
-    parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "output", type=Path, nargs="?", help="Omit to screen without export"
+    )
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args()
     os.umask(0o077)
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO)
-    Preparation(Corpus(args.database)).publish(args.output)
+    prep = Preparation(Corpus(args.database))
+    if args.output:
+        prep.publish(args.output)
+    else:
+        prep.screen()
     return 0
 
 
