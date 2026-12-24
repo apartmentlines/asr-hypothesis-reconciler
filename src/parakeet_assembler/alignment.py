@@ -23,6 +23,16 @@ class Candidate:
     timed: int
     features: tuple[float, ...]
 
+    @property
+    def exact(self) -> bool:
+        """Identify paths without substitutions or gaps."""
+        return self.features[4:6] == (0, 0)
+
+    @property
+    def distinct(self) -> int:
+        """Count distinct matching words, discounting repeated anchors."""
+        return int(self.features[10])
+
     def apply(self, left: Words, right: Words) -> Words:
         """:return: Unchanged observed tokens in chronological order."""
         return left[: self.keep] + right[self.skip :]
@@ -128,10 +138,10 @@ class Aligner:
             ]
             first, last = anchors[0], anchors[-1]
             score = table[n][endpoint]
-            for u, v in (first, last):
-                if u + 1 < n and v + 1 < m and x[u + 1] != y[v + 1] and u == last[0]:
+            for u, v in dict.fromkeys((first, last)):
+                if v + 1 == len(right) and u + 1 < n:
                     continue
-                if not compatible(a[u], b[v]):
+                if u + 1 < n and v + 1 < m and x[u + 1] != y[v + 1] and u == last[0]:
                     continue
                 if (
                     u
@@ -186,30 +196,75 @@ class Aligner:
             best.score <= 0
             or ambiguous
             or (best.anchors < 2 and not best.timed)
-            or (best.features[10] < 2 and not best.timed)
+            or (best.distinct < 2 and not best.timed)
         ):
             return len(paths) - 1, True
         return 0, False
 
+    @staticmethod
+    def separate(left: Words, right: Words) -> bool:
+        """Determine whether two windows lack any shared audio."""
+        return (
+            not left
+            or not right
+            or (
+                left[-1].end_ms is not None
+                and right[0].start_ms is not None
+                and left[-1].end_ms <= right[0].start_ms
+            )
+        )
+
+    @staticmethod
+    def eligible(paths: list[Candidate], uncertain: bool) -> bool:
+        """Protect unsupported repetitions and bypass confident exact paths."""
+        best = paths[0]
+        return (
+            len(paths) > 1
+            and (uncertain or not best.exact)
+            and (bool(best.timed) or best.anchors == 1 or best.distinct > 1)
+        )
+
+    @staticmethod
+    def preserves(
+        left: Words, right: Words, original: Candidate, proposed: Candidate
+    ) -> bool:
+        """Prevent a scorer from erasing a unique supported word at the seam."""
+        start = max(0, len(left) - TAIL)
+
+        def evidence(path: Candidate) -> set[str]:
+            """Inspect only the local graph, independent of the session length."""
+            return {
+                normalize(w.text)
+                for w in left[start : path.keep] + right[path.skip : TAIL]
+            }
+
+        return evidence(original) <= evidence(proposed)
+
     def merge(self, left: Words, right: Words) -> Alignment:
         """Use the learned path only for uncertain overlapping regions."""
-        if not left or not right:
-            return Alignment(left or right)
-        if (
-            left[-1].end_ms is not None
-            and right[0].start_ms is not None
-            and left[-1].end_ms <= right[0].start_ms
-        ):
+        if self.separate(left, right):
             return Alignment(left + right)
+        if (
+            len(right) < min(TAIL, len(left))
+            and right[0].start_ms is None
+            and (
+                len(right) > 1
+                and all(
+                    normalize(a.text) == normalize(b.text) and compatible(a, b)
+                    for a, b in zip(left, right)
+                )
+            )
+        ):
+            return Alignment(left, True)
         paths = self.paths(left, right)
         index, uncertain = self.baseline(paths)
         learned = False
-        if (
-            self.scorer
-            and len(paths) > 1
-            and (uncertain or paths[0].features[4:6] != (0, 0))
-        ):
+        if self.scorer and self.eligible(paths, uncertain):
             selected = self.scorer.select(paths)
-            if selected is not None and 0 <= selected < len(paths):
+            if (
+                selected is not None
+                and 0 <= selected < len(paths)
+                and self.preserves(left, right, paths[index], paths[selected])
+            ):
                 index, uncertain, learned = selected, False, True
         return Alignment(paths[index].apply(left, right), uncertain, learned)

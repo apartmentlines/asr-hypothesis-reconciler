@@ -27,6 +27,10 @@ CREATE VIEW IF NOT EXISTS ready AS
  SELECT audio.*,tdt.transcript AS pseudo_label,reference.transcript AS human,
  ctc.partials,ctc.finals FROM audio JOIN tdt USING(id) JOIN ctc USING(id)
  LEFT JOIN reference USING(id);
+CREATE VIEW IF NOT EXISTS review_queue AS
+ SELECT id,path,split,pseudo_label,partials,finals FROM ready
+ WHERE (length(trim(pseudo_label))=0 AND partials+finals>0)
+ OR (length(trim(pseudo_label))>0 AND partials+finals=0);
 """
 
 

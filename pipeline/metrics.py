@@ -24,6 +24,7 @@ class Errors:
     recordings: int = 0
     substitutions: int = 0
     deleted: int = 0
+    observed_deletions: int = 0
     inserted: int = 0
     duplicates: int = 0
     repetitions: int = 0
@@ -40,11 +41,12 @@ class Errors:
         self.repetitions += sum(reference_pairs.values())
         self.lost_repetitions += sum((reference_pairs - observed_pairs).values())
         ops = Levenshtein.editops(reference, output)
-        for op, _, index in ops:
+        for op, source, index in ops:
             if op == "replace":
                 self.substitutions += 1
             elif op == "delete":
                 self.deleted += 1
+                self.observed_deletions += int(reference[int(source)] in available)
             else:
                 self.inserted += 1
                 index = int(index)
@@ -61,6 +63,7 @@ class Errors:
             "wer": (self.substitutions + self.deleted + self.inserted) / total,
             "insertions": self.inserted / total,
             "omissions": self.deleted / total,
+            "observed_deletions": self.observed_deletions / total,
             "duplicates": self.duplicates / total,
             "substitutions": self.substitutions / total,
             "repeated_pairs": self.repetitions,

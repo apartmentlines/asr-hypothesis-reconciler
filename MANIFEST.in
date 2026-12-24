@@ -1,0 +1,3 @@
+include EVALUATION.md parakeet-assembler-design.md
+recursive-include pipeline *.py *.md *.txt
+recursive-include reports *.json

@@ -1,0 +1,12 @@
+{
+  "rows": {
+    "train": 5734,
+    "dev": 886,
+    "test": 877,
+    "excluded": 641
+  },
+  "groups": 1147,
+  "finals": 36128,
+  "partials": 222772,
+  "replay_sha256": "dc9fd03a69776fd91925b219b204338dbcacda61a0a237b5da8c067937ffb2f3"
+}

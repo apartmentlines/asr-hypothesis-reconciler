@@ -188,3 +188,79 @@ def test_long_stream_tail_and_final_override() -> None:
     assembler.observe(event(1, "word " * 100, semantics="window"))
     assembler.observe(event(2, "replacement", kind="final"))
     assert assembler.finish().text == "replacement"
+
+
+def test_tree_cannot_change_segment_snapshots_or_known_disjoint_audio() -> None:
+    """Even a strongly biased candidate scorer is outside authoritative updates."""
+    from parakeet_assembler import TreeScorer
+
+    scorer = TreeScorer([[0, 0.0, -8.0, 8.0]], 0.1)
+    assembler = TranscriptAssembler(scorer=scorer)
+    assembler.observe(event(1, "I need the blue car"))
+    assembler.observe(event(2, "a black car", kind="final"))
+    result = assembler.finish()
+    assert result.text == "a black car" and not result.learned_decisions
+    assembler.reset()
+    assembler.observe(event(1, "call again", semantics="window", audio_end_ms=500))
+    assembler.observe(
+        event(2, "again please", semantics="window", audio_start_ms=500, kind="final")
+    )
+    result = assembler.finish()
+    assert result.text == "call again again please" and not result.learned_decisions
+
+
+def test_window_end_omission_preserves_supported_words() -> None:
+    """A clipped revision does not prove a missing suffix was retracted."""
+    assembler = TranscriptAssembler()
+    assembler.observe(event(1, "go home now", semantics="window"))
+    assembler.observe(event(2, "go home", semantics="window", kind="final"))
+    assert assembler.finish().text == "go home now"
+
+
+def test_acoustic_drift_is_not_a_competing_reading() -> None:
+    """Moving a word onset cannot be interpreted as a change of intent."""
+    assembler = TranscriptAssembler()
+    assembler.observe(
+        event(1, "do not", words=(Word("do", 0, 80), Word("not", 80, 160)))
+    )
+    assembler.observe(
+        event(
+            2,
+            "do not call",
+            kind="final",
+            words=(Word("do", 80, 160), Word("not", 240, 320), Word("call", 400, 560)),
+        )
+    )
+    assert not assembler.verification_evidence().alternatives
+
+
+def test_long_text_only_growth_and_anonymous_windows() -> None:
+    """Cumulative text arriving through a window API must not duplicate frozen output."""
+    assembler = TranscriptAssembler()
+    phrase = " ".join(f"word{i}" for i in range(80))
+    assembler.accept(phrase, False)
+    assert assembler.active_tokens == 24
+    assembler.accept(phrase + " last", True)
+    assert assembler.text() == phrase + " last"
+    assembler.reset()
+    for sequence, text in enumerate(["my first sentence", "another phrase"], 1):
+        assembler.observe(
+            RecognitionEvent("s", str(sequence), sequence, text, "final", "window")
+        )
+    assert assembler.finish().text == "my first sentence another phrase"
+
+
+@pytest.mark.parametrize("timing", [False, True])
+def test_bundled_rankers_and_fallback(timing: bool) -> None:
+    """Read the portable model and exercise an uncertain constrained seam."""
+    from parakeet_assembler import TreeScorer
+
+    model = TreeScorer.bundled(timing=timing)
+    assert 0 < model.predict((0.0,) * 17) < 1
+    assembler = TranscriptAssembler(timing=timing, scorer=model)
+    assembler.observe(event(1, "please come home", semantics="window"))
+    assembler.observe(event(2, "home tomorrow", semantics="window", kind="final"))
+    assert assembler.finish().text in {
+        "please come home tomorrow",
+        "please come home home tomorrow",
+    }

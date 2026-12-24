@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import string
 from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar, Literal
@@ -127,6 +128,15 @@ def common_prefix(old: Words, new: Words) -> int:
     return count
 
 
+def lexical(text: str) -> list[str]:
+    """Compare verification readings independently of acoustic jitter."""
+    return [
+        key
+        for token in text.split()
+        if (key := token.strip(string.punctuation).casefold())
+    ]
+
+
 class TranscriptAssembler:
     """Assemble a single ordered capture, optionally seeded with a preceding turn."""
 
@@ -146,6 +156,7 @@ class TranscriptAssembler:
         self._aligner = Aligner(scorer)
         self._stream: tuple[str, str] | None = None
         self._sequence = 0
+        self._anonymous: int | None = None
         self._history: OrderedDict[str, None] = OrderedDict()
         self._active: dict[Key, Pending] = {}
         self._output: dict[Key, Segment | None] = {}
@@ -275,6 +286,9 @@ class TranscriptAssembler:
             return state.words + incoming
         if event.scope == "unknown" and not event.words:
             old, new = state.text.strip(), event.text.strip()
+            prior = previous.text.strip()
+            if state.prefix and new.startswith(prior) and prior.endswith(old):
+                return incoming[max(0, len(prior.split()) - len(state.words)) :]
             if new.startswith(old) or not old:
                 return incoming
             if old.endswith(new) and (old == new or old.endswith(" " + new)):
@@ -299,15 +313,15 @@ class TranscriptAssembler:
             state.prefix_timing.clear()
             state.uncertain = False
         prefix = common_prefix(old, new)
-        if (
-            state.text
-            and not delta
-            and (prefix < len(old) or event.semantics == "revision")
-        ):
-            self._retain(state, state.text, state.event)
+        if state.text and not delta:
+            earlier, now = lexical(state.text), lexical(text)
+            if earlier != now[: len(earlier)] or (
+                event.semantics == "revision" and earlier != now
+            ):
+                self._retain(state, state.text, state.event)
         for rank, alternative in enumerate(event.alternatives):
             value = state.text + alternative if delta else alternative
-            if value.strip() != text.strip():
+            if value.strip() != text.strip() and lexical(value) != lexical(text):
                 self._retain(state, value, event, rank)
         times: list[Timing | None] = []
         for i, word in enumerate(new):
@@ -330,7 +344,7 @@ class TranscriptAssembler:
             tuple(times),
             event,
         )
-        if delta or (rolling and event.scope != "unknown"):
+        if delta or rolling:
             state.freeze()
 
     def observe(self, event: Any, spans: tuple[Span, ...] = ()) -> str | None:
@@ -350,6 +364,10 @@ class TranscriptAssembler:
                 self.finalize()
             return None
         key = (item.scope, None if item.scope == "capture" else item.segment_id)
+        if item.scope == "unknown" and item.segment_id is None:
+            if ("unknown", self._anonymous) not in self._active:
+                self._anonymous = item.sequence
+            key = ("unknown", self._anonymous)
         if item.kind == "boundary":
             if item.closes and key in self._active:
                 self._close(key, True)
@@ -417,6 +435,11 @@ class TranscriptAssembler:
     def interim_text(self) -> str:
         """:return: Most recent revisable preview, for the existing bot interface."""
         return self._format(self._interim)
+
+    @property
+    def active_tokens(self) -> int:
+        """:return: Editable tokens across open scopes, excluding frozen output."""
+        return sum(len(pending.words) for pending in self._active.values())
 
     def stable_preview(self) -> str:
         """:return: Locally agreed active prefix, still subject to final correction."""

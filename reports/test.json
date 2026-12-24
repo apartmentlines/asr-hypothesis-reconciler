@@ -1,0 +1,221 @@
+{
+  "rolling": {
+    "groups": 95,
+    "latency_ms": {
+      "text": {
+        "cold": [
+          0.19855899999999999,
+          0.2968984,
+          0.33927198
+        ],
+        "final": [
+          0.9582855,
+          1.3985358,
+          1.4703723299999998
+        ],
+        "flush": [],
+        "warm": []
+      },
+      "text_tree": {
+        "cold": [
+          0.192928,
+          0.2953245,
+          0.33945175999999994
+        ],
+        "final": [
+          1.0450395000000001,
+          1.4710215500000001,
+          1.6828037499999988
+        ],
+        "flush": [],
+        "warm": []
+      },
+      "timed": {
+        "cold": [
+          0.27824400000000005,
+          0.42143139999999996,
+          0.48639245
+        ],
+        "final": [
+          1.4028079999999998,
+          2.24662035,
+          2.3665028799999996
+        ],
+        "flush": [],
+        "warm": []
+      },
+      "timed_tree": {
+        "cold": [
+          0.280714,
+          0.42246845,
+          0.4923732199999998
+        ],
+        "final": [
+          1.444817,
+          2.3255458499999997,
+          2.59321455
+        ],
+        "flush": [],
+        "warm": []
+      }
+    },
+    "metrics": {
+      "append": {
+        "duplicates": 0.03384470461579868,
+        "insertions": 0.09406540169559952,
+        "lost_pairs": 88,
+        "n": 342,
+        "observed_deletions": 0.009823711478939578,
+        "omissions": 0.08767326066478266,
+        "repeated_pairs": 100,
+        "substitutions": 0.10227425649306958,
+        "unavailable": 0.16478266720495222,
+        "wer": 0.28401291885345176,
+        "words": 14862
+      },
+      "text": {
+        "duplicates": 0.005180998519714709,
+        "insertions": 0.036334275333064193,
+        "lost_pairs": 88,
+        "n": 342,
+        "observed_deletions": 0.016215852509756427,
+        "omissions": 0.11068496837572332,
+        "repeated_pairs": 100,
+        "substitutions": 0.08114654824384336,
+        "unavailable": 0.16478266720495222,
+        "wer": 0.22816579195263087,
+        "words": 14862
+      },
+      "text_tree": {
+        "duplicates": 0.004104427398735029,
+        "insertions": 0.03357556183555376,
+        "lost_pairs": 88,
+        "n": 342,
+        "observed_deletions": 0.016215852509756427,
+        "omissions": 0.11102139685102948,
+        "repeated_pairs": 100,
+        "substitutions": 0.08094469115865967,
+        "unavailable": 0.16478266720495222,
+        "wer": 0.22554164984524291,
+        "words": 14862
+      },
+      "timed": {
+        "duplicates": 0.006661283811061769,
+        "insertions": 0.03741084645404387,
+        "lost_pairs": 88,
+        "n": 342,
+        "observed_deletions": 0.013591710402368456,
+        "omissions": 0.10832996904858028,
+        "repeated_pairs": 100,
+        "substitutions": 0.08060826268335351,
+        "unavailable": 0.16478266720495222,
+        "wer": 0.22634907818597766,
+        "words": 14862
+      },
+      "timed_tree": {
+        "duplicates": 0.005517426995020859,
+        "insertions": 0.03532498990714574,
+        "lost_pairs": 88,
+        "n": 342,
+        "observed_deletions": 0.013524424707307227,
+        "omissions": 0.10832996904858028,
+        "repeated_pairs": 100,
+        "substitutions": 0.0805409769882923,
+        "unavailable": 0.16478266720495222,
+        "wer": 0.2241959359440183,
+        "words": 14862
+      }
+    },
+    "tree_decisions": {
+      "text": 89,
+      "timed": 111
+    },
+    "tree_minus_baseline_wer_ci95": {
+      "text": [
+        -0.004797018376537261,
+        -0.0009267748601606001
+      ],
+      "timed": [
+        -0.004329958655927751,
+        -0.0006193954214983481
+      ]
+    }
+  },
+  "snapshots": {
+    "agreement_delay_events": [
+      1.0,
+      3.0,
+      3.0
+    ],
+    "authority_violations": 0,
+    "divergent_replays": 0,
+    "finals_checked": 4149,
+    "incomplete": 4,
+    "latency_ms": {
+      "cold": [
+        0.098636,
+        0.140134,
+        0.17673776000000002
+      ],
+      "final": [
+        0.238339,
+        0.9608241999999999,
+        1.4464032799999977
+      ],
+      "flush": [
+        0.008095,
+        0.012674,
+        0.019227200000000003
+      ],
+      "warm": [
+        0.26736899999999997,
+        1.158924,
+        1.9535395
+      ]
+    },
+    "metrics": {
+      "final_only": {
+        "duplicates": 0.006459349268526661,
+        "insertions": 0.035862179230953715,
+        "lost_pairs": 209,
+        "n": 877,
+        "observed_deletions": 0.05199456391398193,
+        "omissions": 0.0652330322168039,
+        "repeated_pairs": 272,
+        "substitutions": 0.06396994164201775,
+        "unavailable": 0.04734191382204812,
+        "wer": 0.16506515308977537,
+        "words": 62545
+      },
+      "text": {
+        "duplicates": 0.006459349268526661,
+        "insertions": 0.03589415620753058,
+        "lost_pairs": 209,
+        "n": 877,
+        "observed_deletions": 0.0519785754256935,
+        "omissions": 0.06520105524022704,
+        "repeated_pairs": 272,
+        "substitutions": 0.06398593013030618,
+        "unavailable": 0.04734191382204812,
+        "wer": 0.1650811415780638,
+        "words": 62545
+      },
+      "timed": {
+        "duplicates": 0.006459349268526661,
+        "insertions": 0.03589415620753058,
+        "lost_pairs": 209,
+        "n": 877,
+        "observed_deletions": 0.0519785754256935,
+        "omissions": 0.06520105524022704,
+        "repeated_pairs": 272,
+        "substitutions": 0.06398593013030618,
+        "unavailable": 0.04734191382204812,
+        "wer": 0.1650811415780638,
+        "words": 62545
+      }
+    },
+    "raw_words_withdrawn_per_update": 1.3427313663552658,
+    "stable_words_withdrawn_per_update": 0.6789434773842328
+  },
+  "split": "test"
+}

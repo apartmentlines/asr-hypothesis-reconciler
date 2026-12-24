@@ -1,0 +1,18 @@
+{
+  "n": 877,
+  "text_changes": 0,
+  "verifier_changes": 0,
+  "original": {
+    "n": 877,
+    "words": 62545,
+    "wer": 0.1650811415780638,
+    "insertions": 0.03589415620753058,
+    "omissions": 0.06520105524022704,
+    "observed_deletions": 0.0519785754256935,
+    "duplicates": 0.006459349268526661,
+    "substitutions": 0.06398593013030618,
+    "repeated_pairs": 272,
+    "lost_pairs": 209,
+    "unavailable": 0.04734191382204812
+  }
+}

@@ -27,6 +27,7 @@ python -m pipeline.collect ctc "$root" "$db" --workers 10
 python -m pipeline.language "$root" "$db" "$work/whisper-tiny"
 python -m pipeline.windows "$root" "$db"
 python -m pipeline.prepare "$db" "$work/text"
+python -m pipeline.verify "$work/text" "$work/export-audit.json"
 python -m pipeline.audit "$db"
 ```
 
@@ -64,7 +65,8 @@ on the first 30 seconds only. It does not provide labels for assembly.
   Spanish if the strongest acoustic language is Spanish or Lingua's English vs
   Spanish text comparison gives Spanish at least 0.90 on four or more words.
   Also quarantine other languages, English probability below 0.5, missing lexical
-  labels, exact duplicates and empty audio. Short utterances and code switching
+  labels, exact duplicates, empty audio and TDT words ending more than 240 ms
+  beyond the recording. Short utterances and code switching
   remain difficult. Do not filter held-out items by model agreement.
 * `text/{train,dev,test,excluded}.jsonl.gz` each contain one object per file
   with ID, split, group, language evidence, exclusion reason, TDT pseudo-label
@@ -90,3 +92,40 @@ python -m pipeline.librispeech "$work"
 python -m pipeline.collect ctc "$work/test-clean" "$work/external.sqlite" --workers 3
 python -m pipeline.windows "$work/test-clean" "$work/external.sqlite"
 ```
+
+## Training and evaluation
+
+After completing the window runs and voicemail export, train both numeric
+rankers from scratch. The original pilot and the first 1,411 TDT outputs used
+NeMo's default greedy CUDA graphs and batches of up to 360 audio seconds.
+Following a decoder failure the remaining batches used the same checkpoint,
+with CUDA graph decoding disabled and a 300-second ceiling. The collector
+uses that second configuration for new runs. Per-recording batch sizes and
+all source outputs are preserved. GPU re-inference can vary. Replaying a
+stored trace is deterministic.
+
+```bash
+python -m pip install --no-deps -e .
+mkdir -p reports
+python -m pipeline.pairs "$db" train
+python -m pipeline.train "$db" "$work/models"
+python -m pipeline.evaluate "$db" dev "$work/models" reports/dev.json
+python -m pipeline.evaluate "$db" test "$work/models" reports/test.json
+python -m pipeline.evaluate "$work/external.sqlite" external "$work/models" reports/external.json
+```
+
+The optional host comparison requires the bot's package and dependencies on
+the import path. For example, from the assembler repository
+
+```bash
+bot="$PWD/../prisma-voice-bot/orchestrator"
+export PYTHONPATH="$PWD:$PWD/src:$bot:$HOME/.pyenv/versions/pvb-orchestrator/lib/python3.12/site-packages"
+python -m pipeline.compare_bot "$db" reports/bot-test.json
+python -m pipeline.compare_bot "$work/external.sqlite" reports/bot-external.json --external
+python -m pytest -q -p pipeline.bot_test "$bot/tests/test_recognition_assembly.py" \
+  "$bot/tests/test_transcript_assembler.py" "$bot/tests/test_asr_continuation.py" \
+  "$bot/tests/test_asr_evidence.py" "$bot/tests/test_asr_eos_signal.py"
+```
+
+Do not use `pipeline.bot_test` during the comparison itself. It redirects the
+host import for the behavioral test suite only.

@@ -100,6 +100,10 @@ class Preparation:
             reason = "likely_spanish"
         elif row["language"] != "en" or row["en"] < 0.50:
             reason = "language_uncertain"
+        elif any(
+            w["end"] > row["samples"] / 16000 + 0.24 for w in unpack(row["words"])
+        ):
+            reason = "invalid_label_time"
         elif not text or not any(c.isalnum() for c in text):
             reason = "empty_pseudo_label"
         elif row["pcm_hash"] in seen:
@@ -110,7 +114,7 @@ class Preparation:
 
     def screen(self) -> None:
         """Freeze language and group eligibility independently of CTC quality."""
-        rows = self.db.execute("""SELECT audio.*,transcript,language,en,es
+        rows = self.db.execute("""SELECT audio.*,transcript,words,language,en,es
               FROM audio LEFT JOIN tdt USING(id) LEFT JOIN language USING(id)
               ORDER BY id""")
         seen: set[str] = set()
