@@ -1,0 +1,12 @@
+.venv/
+.nemo/
+__pycache__/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+*.sqlite*
+*.jsonl*
+*.nemo
+*.wav
+*.log
